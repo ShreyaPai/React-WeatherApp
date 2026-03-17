@@ -1,16 +1,16 @@
-name: Node.js CI/CD  # Better name
+name: Node.js CI/CD
 
 on:
   push:
-    branches: [ main ]  # Update to main
+    branches: [ main ]
   pull_request:
     branches: [ main ]
-  release:  # Only publish on releases
+  release:
     types: [ created ]
 
-permissions:  # Add for security
+permissions:
   contents: read
-  packages: write  # For GitHub Packages if needed
+  packages: write
 
 jobs:
   build-test:
@@ -20,18 +20,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'  # Critical: cache deps
+          cache: 'npm'
       - run: npm ci
-      - run: npm test
-      - run: npm run build  # Add for React
-      - uses: actions/upload-artifact@v4  # Share build
+      # Skip tests since none exist
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
         with:
           name: build
           path: build/
 
   publish:
     needs: build-test
-    if: github.event_name == 'release' && github.event.action == 'created'  # Safe trigger
+    if: github.event_name == 'release' && github.event.action == 'created'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
