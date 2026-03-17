@@ -1,34 +1,46 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages
-
-name: Node.js Package
+name: Node.js CI/CD  # Better name
 
 on:
   push:
-    branches: [ master ]
-  pull_request: 
-    branches: [ master ]
+    branches: [ main ]  # Update to main
+  pull_request:
+    branches: [ main ]
+  release:  # Only publish on releases
+    types: [ created ]
+
+permissions:  # Add for security
+  contents: read
+  packages: write  # For GitHub Packages if needed
+
 jobs:
-  build:
+  build-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: 'npm'  # Critical: cache deps
       - run: npm ci
       - run: npm test
+      - run: npm run build  # Add for React
+      - uses: actions/upload-artifact@v4  # Share build
+        with:
+          name: build
+          path: build/
 
-  publish-npm:
-    needs: build
+  publish:
+    needs: build-test
+    if: github.event_name == 'release' && github.event.action == 'created'  # Safe trigger
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          registry-url: https://registry.npmjs.org/
+          registry-url: 'https://registry.npmjs.org/'
+          cache: 'npm'
       - run: npm ci
       - run: npm publish
         env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+          NODE_AUTH_TOKEN: ${{ secrets.npm_token }}
